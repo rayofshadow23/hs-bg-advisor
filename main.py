@@ -65,6 +65,8 @@ def main():
                     help="Hearthstone su PC: legge il Power.log invece dello schermo del telefono "
                          r"(default C:\Program Files (x86)\Hearthstone\Logs o $HS_LOGS_DIR)")
     ap.add_argument("--replay", action="store_true", help="con --log FILE: rigioca un Power.log salvato (anche .gz)")
+    ap.add_argument("--overlay", action="store_true",
+                    help="con --log: overlay trasparente sopra il gioco invece della finestra")
     args = ap.parse_args()
 
     if args.log is not None:
@@ -75,7 +77,7 @@ def main():
             server = StateServer(args.serve_host, args.serve).start()
             print(f"Server overlay su http://{args.serve_host}:{server.port}/state")
         try:
-            pc_app.run(args.log or None, gui=args.gui, do_replay=args.replay, server=server)
+            pc_app.run(args.log or None, gui=args.gui, do_replay=args.replay, server=server, overlay=args.overlay)
         except KeyboardInterrupt:
             pass
         return

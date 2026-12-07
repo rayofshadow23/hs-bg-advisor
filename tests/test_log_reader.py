@@ -129,3 +129,35 @@ def test_follower_reads_incrementally_and_switches_session(tmp_path):
     os.utime(new_dir, (later, later))
     assert latest_power_log(tmp_path) == new_dir / "Power.log"
     assert fol.poll() == (["nuova sessione"], True)
+
+
+def test_lobby_tribes_from_pool_minions(replay):
+    assert replay["starts"][9].lobby_tribes == ["Beast", "Dragon", "Elemental", "Murloc", "Quilboar"]
+
+
+def test_mechanical_race_matches_mech_comps():
+    import advisor
+    from log_reader import _tribe_name
+    assert _tribe_name("MECHANICAL") == "Mech" and _tribe_name("ALL") == ""
+    assert advisor._tribe_key("Mechanical") == advisor._tribe_key("Mech") == advisor._tribe_key("Mechs") == "mech"
+
+
+def test_comp_overview_hides_tribes_not_in_lobby(replay):
+    import advisor
+    rows = advisor.comp_overview(replay["starts"][9], advisor.load_comps())
+    by_name = {r["comp"]["name"]: r for r in rows}
+    assert by_name["Undead - Overflow"]["available"] is False      # niente non morti in questa lobby
+    assert by_name["Beasts - Goldrinn"]["available"] is True
+    assert by_name["Menagerie"]["available"] is None               # comp senza tribu'
+    assert rows[-1]["available"] is False                          # le non disponibili in fondo
+    assert by_name["Beasts - Goldrinn"]["core_have"] >= 1          # Monstrous Macaw sul board
+
+
+def test_no_gold_means_end_turn_not_roll():
+    import advisor
+    from state import GameState, Minion
+    st = GameState(phase="recruit", gold=0, max_gold=7, tavern_tier=3, turn=5,
+                   shop=[Minion("Sewer Rat", 2, "Beast")], board=[Minion("Cord Puller", 1, "Mech")])
+    texts = [t.text for t in advisor.structured_advise(st)]
+    assert any("Oro finito" in t for t in texts)
+    assert not any("roll" in t.lower() for t in texts)

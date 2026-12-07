@@ -2,6 +2,7 @@
 
     python main.py --log               # terminale; segue il log della sessione di Hearthstone in corso
     python main.py --log --gui         # finestra sempre in primo piano da tenere accanto al gioco
+    python main.py --log --overlay     # overlay trasparente sopra il gioco (trascina il titolo, tasto destro = menu)
     python main.py --log FILE --replay # rigioca un Power.log salvato (anche .gz), un reclutamento alla volta
 
 Hearthstone deve avere il log [Power] attivo (vedi log_reader.py); i nomi delle carte vengono da cards.json.
@@ -15,10 +16,6 @@ import advisor
 from log_reader import DEFAULT_LOGS_DIR, LogFollower, PowerLogParser, latest_power_log
 
 ROOT = Path(__file__).resolve().parent
-
-ACTION_COLORS = {"BUY": "#7CFC9A", "UPGRADE": "#FFD166", "ROLL": "#8EC5FF", "FREEZE": "#9AE6FF",
-                 "HOLD": "#C9B6FF", "INFO": "#D0D0D0"}
-
 
 def load_card_db():
     path = ROOT / "cards.json"
@@ -108,56 +105,21 @@ def replay(path, delay=1.5):
     print("\nFine del log.")
 
 
-# --- finestra ------------------------------------------------------------------------------------------
-def run_gui(logs_dir, server=None, interval_ms=300):
-    import tkinter as tk
+# --- finestra / overlay ---------------------------------------------------------------------------------
+def run_gui(logs_dir, server=None, overlay=False, interval_ms=300):
+    from overlay_window import AdvisorWindow
 
-    parser, follower = PowerLogParser(load_card_db()), LogFollower(logs_dir)
-    bg, fg, dim = "#1b1d23", "#ECECEC", "#8A8F98"
-
-    root = tk.Tk()
-    root.title("Hearthstone BG Advisor")
-    root.configure(bg=bg)
-    root.geometry("420x560")
-    root.attributes("-topmost", True)
-
-    header = tk.Label(root, bg=bg, fg="#FFD166", font=("Segoe UI", 11, "bold"), anchor="w", justify="left",
-                      wraplength=400)
-    header.pack(fill="x", padx=10, pady=(10, 4))
-    tips_box = tk.Frame(root, bg=bg)
-    tips_box.pack(fill="x", padx=10)
-    sections = {}
-    for title in ("Shop", "Board", "Mano"):
-        tk.Label(root, text=title, bg=bg, fg=dim, font=("Segoe UI", 9, "bold"), anchor="w").pack(fill="x", padx=10, pady=(10, 0))
-        lbl = tk.Label(root, bg=bg, fg=fg, font=("Segoe UI", 10), anchor="w", justify="left", wraplength=400)
-        lbl.pack(fill="x", padx=10)
-        sections[title] = lbl
-    status = tk.Label(root, bg=bg, fg=dim, font=("Segoe UI", 8), anchor="w")
-    status.pack(side="bottom", fill="x", padx=10, pady=6)
-
-    def lines_of(ms):
-        return "\n".join(m.name if m.is_spell else f"{m.name}  {m.attack}/{m.health}" for m in ms) or "-"
-
+    db = load_card_db()
+    parser, follower = PowerLogParser(db), LogFollower(logs_dir)
+    win = AdvisorWindow(db, overlay=overlay)
     last, first = [object()], [True]
-
-    def render(st, tips):
-        header.config(text=describe(st))
-        for w in tips_box.winfo_children():
-            w.destroy()
-        for t in tips:
-            tk.Label(tips_box, text="• " + t.text, bg=bg, fg=ACTION_COLORS.get(t.action, fg), font=("Segoe UI", 10),
-                     anchor="w", justify="left", wraplength=400).pack(fill="x", pady=1)
-        in_game = st is not None and st.phase in ("recruit", "combat")
-        sections["Shop"].config(text=lines_of(st.shop) if in_game and st.phase == "recruit" else "-")
-        sections["Board"].config(text=lines_of(st.board) if in_game else "-")
-        sections["Mano"].config(text=lines_of(st.hand) if in_game else "-")
 
     def tick():
         try:
             lines, new_file = follower.poll()
         except OSError as e:
-            status.config(text=f"Errore di lettura: {e}")
-            root.after(1000, tick)
+            win.update(None, [], f"Errore di lettura: {e}")
+            win.root.after(1000, tick)
             return
         if new_file:
             parser.reset()
@@ -171,17 +133,17 @@ def run_gui(logs_dir, server=None, interval_ms=300):
                 server.publish(st, tips)
             k = _key(st, tips)
             if k != last[0]:
-                render(st, tips)
+                status = f"Log: {follower.path}" if follower.path else f"Nessun Power.log in {logs_dir}"
+                win.update(st, tips, status)
                 last[0] = k
-        status.config(text=f"Log: {follower.path}" if follower.path else f"Nessun Power.log in {logs_dir}")
-        root.after(interval_ms, tick)
+        win.root.after(interval_ms, tick)
 
-    render(None, [])
-    root.after(50, tick)
-    root.mainloop()
+    win.update(None, [], "")
+    win.root.after(50, tick)
+    win.root.mainloop()
 
 
-def run(log_arg, gui=False, do_replay=False, server=None):
+def run(log_arg, gui=False, do_replay=False, server=None, overlay=False):
     target = Path(log_arg) if log_arg else DEFAULT_LOGS_DIR
     if do_replay:
         if not target.is_file():
@@ -193,7 +155,7 @@ def run(log_arg, gui=False, do_replay=False, server=None):
                          "(oppure la variabile d'ambiente HS_LOGS_DIR).")
     if target.is_dir() and latest_power_log(target) is None:
         print(f"Nessun Power.log in {target}: avvia Hearthstone (con il log [Power] attivo), lo aspetto.")
-    if gui:
-        run_gui(target, server)
+    if gui or overlay:
+        run_gui(target, server, overlay=overlay)
     else:
         run_terminal(target, server)

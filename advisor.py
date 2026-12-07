@@ -59,12 +59,42 @@ LATE_TURN = 8
 COMMIT_BONUS = 2.0
 
 
+TRIBE_ALIASES = {"mechanical": "mech", "pet": "beast", "quillboar": "quilboar"}
+TRIBES = {"beast", "demon", "dragon", "elemental", "mech", "murloc", "naga", "pirate", "quilboar", "undead", "aberration"}
+TIER_LABELS = {1: "S", 2: "A", 3: "B"}
+
+
 def _tribe_key(tribe):
-    """'Mechs' (comp) e 'Mech' (carta) -> 'mech'; tribu' assente o neutra -> ''."""
+    """'Mechs' (comp), 'Mech' e 'Mechanical' (carta) -> 'mech'; tribu' assente o neutra -> ''."""
     t = (tribe or "").strip().lower()
-    if t in ("", "none"):
+    if t in ("", "none", "all", "invalid"):
         return ""
-    return t[:-1] if t.endswith("s") else t
+    t = TRIBE_ALIASES.get(t, t)
+    if t in TRIBES:
+        return t
+    t = t[:-1] if t.endswith("s") else t
+    return TRIBE_ALIASES.get(t, t)
+
+
+def comp_overview(state, comps=None):
+    """Comp HSReplay per il pannello laterale, dalla migliore: [{comp, tier_label, available, core_have, core_total,
+    addon_have}]. available: True/False se le tribu' della lobby sono note, None se non ancora (o comp senza tribu')."""
+    comps = COMPS if comps is None else comps
+    lobby = {_tribe_key(t) for t in (getattr(state, "lobby_tribes", None) or [])} - {""}
+    complete = len(lobby) >= 5
+    board = {_norm(m.name) for m in state.board} | {_norm(m.name) for m in state.hand}
+    out = []
+    for c in comps:
+        core, addons = _comp_sets(c)
+        key = _tribe_key(c["tribe"])
+        if key in TRIBES and lobby:
+            available = key in lobby if complete or key in lobby else None
+        else:
+            available = None
+        out.append({"comp": c, "tier_label": TIER_LABELS.get(c["tier"], str(c["tier"])), "available": available,
+                    "core_have": len(core & board), "core_total": len(core), "addon_have": len(addons & board)})
+    out.sort(key=lambda x: (x["available"] is False, x["comp"]["tier"], x["comp"].get("rank") or 0))
+    return out
 
 
 def _comp_sets(c):
@@ -465,6 +495,15 @@ def structured_advise(state):
             ))
         elif not is_early_turn:
             tips.append(Tip(text="Fai roll dello shop o congela se ci sono buoni minion.", action="ROLL"))
+
+    if state.gold == 0:
+        # oro finito: comprare, rollare e salire non si puo'; il freeze e' gratis se nello shop c'e' qualcosa che serve
+        keep = [t.card_name for t in tips if t.action == "BUY" and t.card_name]
+        tips = [t for t in tips if t.action not in ("BUY", "ROLL", "UPGRADE", "SELL")]
+        if keep and not state.frozen and not any(t.action == "FREEZE" for t in tips):
+            tips.append(Tip(text=f"Congela lo shop (gratis): {', '.join(dict.fromkeys(keep))} ti servira' al prossimo turno.",
+                            action="FREEZE", role="freeze", score=2.0))
+        tips.append(Tip(text="Oro finito: termina il turno.", action="INFO", score=0.5))
 
     if tips:
         tips = sorted(tips, key=lambda x: -x.score)

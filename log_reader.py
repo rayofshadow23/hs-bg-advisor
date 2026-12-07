@@ -36,6 +36,10 @@ _RE_HIDE = re.compile(r"^HIDE_ENTITY - Entity=(.*) tag=(\S+) value=(\S*)")
 _RE_CHANGE = re.compile(r"^TAG_CHANGE Entity=(.*) tag=(\S+) value=(\S*)")
 
 CARD_TYPES = ("MINION", "BATTLEGROUND_SPELL")
+# valori di CARDRACE nel log -> nome della tribu' come in cards.json/comp
+RACE_NAMES = {"MECHANICAL": "Mech", "PET": "Beast", "QUILBOAR": "Quilboar"}
+NOT_TRIBES = {"", "INVALID", "BLANK", "ALL", "NONE"}
+LOBBY_TRIBES = 5          # tribu' in una partita di Battlegrounds
 
 
 class Entity:
@@ -53,6 +57,13 @@ class Entity:
             return int(v)
         except (TypeError, ValueError):
             return default
+
+
+def _tribe_name(race):
+    race = (race or "").upper()
+    if race in NOT_TRIBES:
+        return ""
+    return RACE_NAMES.get(race, race.title())
 
 
 class PowerLogParser:
@@ -174,6 +185,18 @@ class PowerLogParser:
         return self.other_player
 
     # --- stato ---------------------------------------------------------------------------------------
+    def lobby_tribes(self):
+        """Tribu' della partita, ricavate dai minion del pool visti (shop di Bob e board degli avversari):
+        il pool contiene solo le 5 tribu' della lobby. Con pochi minion visti l'elenco e' parziale."""
+        count = {}
+        for e in self.entities.values():
+            if e.tag("IS_BACON_POOL_MINION") == "1" and e.tag("CARDTYPE") == "MINION":
+                t = _tribe_name(e.tag("CARDRACE"))
+                if t:
+                    count[t] = count.get(t, 0) + 1
+        ranked = sorted(count, key=lambda t: -count[t])
+        return sorted(ranked[:LOBBY_TRIBES])
+
     @property
     def is_battlegrounds(self):
         return bool(self.game_type) and "BATTLEGROUNDS" in self.game_type
@@ -194,11 +217,10 @@ class PowerLogParser:
         card = self.names.get(e.card_id) or self.names.get(base) or {}
         name = card.get("name") or e.name or e.card_id or "?"
         if e.tag("CARDTYPE") == "BATTLEGROUND_SPELL":
-            return Minion(name, e.num("TECH_LEVEL"), "", is_spell=True)
-        race = e.tag("CARDRACE")
-        tribe = race.title() if race and race not in ("INVALID", "BLANK") else card.get("tribe", "")
+            return Minion(name, e.num("TECH_LEVEL"), "", is_spell=True, card_id=base)
+        tribe = _tribe_name(e.tag("CARDRACE")) or card.get("tribe", "")
         return Minion(name, e.num("TECH_LEVEL") or card.get("tier", 0), tribe,
-                      e.num("ATK"), e.num("HEALTH") - e.num("DAMAGE"))
+                      e.num("ATK"), e.num("HEALTH") - e.num("DAMAGE"), card_id=base)
 
     def state(self):
         """GameState della partita Battlegrounds in corso, None se non c'e'."""
@@ -233,6 +255,7 @@ class PowerLogParser:
 
         st.board = [self._minion(e) for e in self._cards(self.local_pid, "PLAY") if e.tag("CARDTYPE") == "MINION"]
         st.hand = [self._minion(e) for e in self._cards(self.local_pid, "HAND")]
+        st.lobby_tribes = self.lobby_tribes()
         if st.phase == "recruit" and self.other_pid is not None:
             shop = self._cards(self.other_pid, "PLAY")
             st.shop = [self._minion(e) for e in shop]
