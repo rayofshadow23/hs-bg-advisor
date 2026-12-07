@@ -1,6 +1,9 @@
 # hs-bg-advisor
 
-Assistente per Hearthstone Battlegrounds: legge lo schermo del telefono Android con OpenCV (cattura via `adb` sul PC, oppure direttamente sul telefono con l'app in `android/`) e consiglia la mossa, a terminale, in una finestra sul PC o con un **overlay sopra il gioco**.
+Assistente per Hearthstone Battlegrounds: consiglia la mossa, a terminale, in una finestra sul PC o con un **overlay sopra il gioco**.
+
+- **Su PC** legge il `Power.log` di Hearthstone, come fa Hearthstone Deck Tracker: dati esatti (anche mano, vita e freeze), niente telefono né visione.
+- **Su Android** legge lo schermo del telefono con OpenCV (cattura via `adb` sul PC, oppure direttamente sul telefono con l'app in `android/`).
 
 **Non invia mai tap o comandi di gioco**: osserva e consiglia.
 
@@ -29,8 +32,9 @@ Assistente per Hearthstone Battlegrounds: legge lo schermo del telefono Android 
 
 ## Modi di usarlo
 
-| Modo | Dove gira la visione | Dove vedi i consigli |
+| Modo | Da dove legge lo stato | Dove vedi i consigli |
 |---|---|---|
+| **Hearthstone su PC** (`--log`) | `Power.log` di Hearthstone | terminale, o finestra sempre in primo piano (`--log --gui`) |
 | **PC, solo testo** (`python main.py`) | PC | terminale |
 | **PC con finestra** (`--gui`) | PC | finestra con overlay e barra laterale |
 | **PC + overlay sul telefono** (`--serve`) | PC | sopra il gioco, sul telefono |
@@ -40,7 +44,29 @@ Le istruzioni per le due modalità Android sono in [`android/README.md`](android
 
 ---
 
-## Setup del PC
+## Hearthstone su PC (`--log`)
+
+1. Il log `[Power]` di Hearthstone deve essere attivo: in `%LOCALAPPDATA%\Blizzard\Hearthstone\log.config`
+   ```ini
+   [Power]
+   LogLevel=1
+   FilePrinting=True
+   ConsolePrinting=False
+   ScreenPrinting=False
+   Verbose=True
+   ```
+   (se usi già HDT o Firestone c'è già). Dopo averlo aggiunto, riavvia Hearthstone.
+2. Avvia l'advisor prima o durante la partita:
+   ```bash
+   python main.py --log --gui      # finestra accanto al gioco
+   python main.py --log            # solo terminale
+   ```
+   Di default legge `C:\Program Files (x86)\Hearthstone\Logs` (la sessione più recente); se Hearthstone è altrove: `--log <cartella Logs>` oppure la variabile `HS_LOGS_DIR`.
+3. Demo senza giocare, su una partita registrata: `python main.py --log tests/fixtures/power_bg_season15.log.gz --replay`
+
+Come funziona (`log_reader.py`): ogni oggetto della partita è un'entità con dei tag; dallo stato delle entità si ricava lo stesso `GameState` della visione, quindi `advisor.py` è lo stesso per PC e telefono. Shop = minion e incantesimi in gioco controllati da Bob durante l'acquisto; oro = `RESOURCES - RESOURCES_USED + TEMP_RESOURCES`; taverna = `PLAYER_TECH_LEVEL`; costo upgrade = `COST` del pulsante `TB_BaconShopTechUpNN_Button`; turno = (`TURN` + 1) / 2, perché nel log acquisto e combattimento sono turni separati. I nomi nel log sono nella lingua del client: quelli inglesi (usati dalle comp HSReplay) vengono da `cards.json` tramite il `CardID`.
+
+## Setup del PC (telefono Android)
 
 1. **Telefono**: *Opzioni sviluppatore > Debug USB*, collega il cavo. `adb devices` deve mostrarlo (serve `adb`: `sudo apt install adb`).
 2. **Python** (3.10+) e dipendenze:
@@ -48,7 +74,7 @@ Le istruzioni per le due modalità Android sono in [`android/README.md`](android
    python3 -m venv .venv && source .venv/bin/activate
    pip install -r requirements.txt
    ```
-3. **Database carte**: `cards.json` (279 carte) e le illustrazioni in `data/card_art/<id>.jpg` (o in `$HS_BG_CARD_ART`) servono al riconoscimento. Per rigenerarli: `python tools/build_card_db.py` (richiede internet).
+3. **Database carte**: `cards.json` contiene minion e incantesimi di Battlegrounds (anche token e carte fuori stagione, per i nomi del lettore del log); il campo `pool` indica le carte della stagione corrente, le sole che la visione confronta con le illustrazioni in `data/card_art/<id>.jpg` (o in `$HS_BG_CARD_ART`). Per rigenerarli a ogni stagione: `rm data/card_art/*.jpg && python tools/build_card_db.py` (richiede internet).
 
 Il telefono deve essere in **orizzontale (20:9)**: `capture.py` porta ogni frame a 2000x900 e le regioni di `vision/regions.yaml` sono calibrate su quella risoluzione.
 
@@ -77,7 +103,7 @@ In VS Code ci sono dei task pronti (`Ctrl+Shift+P > Tasks: Run Task`): avvio ove
 ## Test
 
 ```bash
-python -m pytest -q        # 73 test, ~10 secondi, non serve nessun programma esterno
+python -m pytest -q        # 81 test, ~10 secondi, non serve nessun programma esterno
 ```
 
 ## Strumenti (`tools/`)
@@ -92,7 +118,8 @@ python -m pytest -q        # 73 test, ~10 secondi, non serve nessun programma es
 
 - La **mano** e lo stato di **freeze** non sono ancora letti dallo schermo.
 - Il passo della griglia del board è calibrato con 1-4 minion; con 6-7 minion le posizioni possono essere sfasate (le cifre di attacco e vita si leggono comunque, i nomi potrebbero no).
-- I dati delle comp sono quelli dell'ultimo export HSReplay (`_scraped` in `data/comps.json`): vanno aggiornati a ogni patch.
+- I dati delle comp sono quelli dell'ultimo export HSReplay (`_scraped` in `data/comps.json`): vanno aggiornati a ogni patch. I test usano copie fisse della Season 14 (`tests/fixtures/comps_season14.json`, `cards_season14.json`), così aggiornare i dati non li rompe.
+- Modalità PC: la Timewarped Tavern (turni 6 e 9) non è ancora gestita dai consigli.
 - Un'app di terze parti sopra il gioco non è garantita dalle regole di Blizzard: nessun tap automatico, e un'automazione dei tap renderebbe reale il rischio di ban.
 
 Piano e stato del lavoro Android: [`docs/ANDROID_PLAN.md`](docs/ANDROID_PLAN.md).

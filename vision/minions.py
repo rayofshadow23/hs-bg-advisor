@@ -92,14 +92,17 @@ def _half(img):
     return cv2.resize(img, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
 
 
-def load_db(path=DB_PATH):
+def load_db(path=DB_PATH, art_dirs=None):
     """cards.json: lista di {id, name, tier, tribe, hash}. Se trova le illustrazioni (data/card_art/<id>.jpg
     oppure la cartella in $HS_BG_CARD_ART) aggiunge a ogni carta il template gia' scalato in '_tpl'."""
     if not Path(path).exists():
         return []
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         cards = json.load(f)
-    art_dir = next((d for d in CARD_ART_DIRS if d.is_dir()), None)
+    # il riconoscimento confronta solo i minion che possono uscire dalla taverna in questa stagione
+    # (cards.json contiene anche incantesimi, token e carte ruotate fuori, che servono al lettore del log)
+    cards = [c for c in cards if c.get("type", "minion") == "minion" and c.get("pool", True)]
+    dirs = [Path(d) for d in (art_dirs or CARD_ART_DIRS) if Path(d).is_dir()]
     for c in cards:
         if "hash" in c:
             try:
@@ -107,8 +110,8 @@ def load_db(path=DB_PATH):
                 c["_hash"] = imagehash.hex_to_hash(c["hash"])
             except Exception:
                 pass
-        if art_dir and c.get("id"):
-            ref = cv2.imread(str(art_dir / f"{c['id']}.jpg"))
+        if c.get("id"):
+            ref = next((img for img in (cv2.imread(str(d / f"{c['id']}.jpg")) for d in dirs) if img is not None), None)
             if ref is not None:
                 c["_tpl"] = _half(cv2.resize(ref, (TEMPLATE_SCALE, TEMPLATE_SCALE)))
     return cards

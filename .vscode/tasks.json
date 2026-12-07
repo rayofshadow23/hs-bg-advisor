@@ -2,6 +2,13 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "PC: consigli dal log di Hearthstone",
+      "type": "shell",
+      "command": "python main.py --log --gui",
+      "presentation": { "reveal": "always", "panel": "dedicated" },
+      "problemMatcher": []
+    },
+    {
       "label": "Overlay: avvia tutto",
       "type": "shell",
       "command": "./run_overlay.sh",

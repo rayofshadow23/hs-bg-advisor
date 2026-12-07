@@ -1,4 +1,6 @@
-"""Loop principale: cattura -> visione -> stato -> consigli (output terminale o finestra grafica)."""
+"""Loop principale: cattura -> visione -> stato -> consigli (output terminale o finestra grafica).
+
+Con --log lo stato si legge dal Power.log di Hearthstone su PC invece che dallo schermo del telefono (pc_app.py)."""
 import argparse
 import time
 
@@ -59,7 +61,24 @@ def main():
                     help="pubblica lo stato in JSON su http://host:PORT/state per l'app overlay Android (default 8765)")
     ap.add_argument("--serve-host", default="127.0.0.1", help="0.0.0.0 per collegare il telefono via Wi-Fi")
     ap.add_argument("--image", help="invece di adb, usa un'immagine statica (utile per test e demo)")
+    ap.add_argument("--log", nargs="?", const="", metavar="CARTELLA_O_FILE",
+                    help="Hearthstone su PC: legge il Power.log invece dello schermo del telefono "
+                         r"(default C:\Program Files (x86)\Hearthstone\Logs o $HS_LOGS_DIR)")
+    ap.add_argument("--replay", action="store_true", help="con --log FILE: rigioca un Power.log salvato (anche .gz)")
     args = ap.parse_args()
+
+    if args.log is not None:
+        import pc_app
+        server = None
+        if args.serve:
+            from overlay_server import StateServer
+            server = StateServer(args.serve_host, args.serve).start()
+            print(f"Server overlay su http://{args.serve_host}:{server.port}/state")
+        try:
+            pc_app.run(args.log or None, gui=args.gui, do_replay=args.replay, server=server)
+        except KeyboardInterrupt:
+            pass
+        return
 
     regions = load_regions()
     db = mv.load_db()

@@ -79,7 +79,10 @@ EXPECTED_CARDS = {
 
 @pytest.fixture(scope="module")
 def card_reader():
-    db = mv.load_db()
+    # gli screenshot di test sono della Season 14: si riconoscono con il pool di quella stagione
+    # (le illustrazioni uscite dal pool attuale sono in tests/fixtures/card_art_season14)
+    db = mv.load_db(FIXTURES / "cards_season14.json",
+                    art_dirs=[FIXTURES / "card_art_season14", *mv.CARD_ART_DIRS])
     if not any("_tpl" in c for c in db):
         pytest.skip("illustrazioni non trovate in data/card_art")
     return mv.CardReader(db)
