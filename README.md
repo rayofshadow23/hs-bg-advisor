@@ -34,7 +34,7 @@ Assistente per Hearthstone Battlegrounds: consiglia la mossa, a terminale, in un
 
 | Modo | Da dove legge lo stato | Dove vedi i consigli |
 |---|---|---|
-| **Hearthstone su PC** (`--log`) | `Power.log` di Hearthstone | terminale, finestra (`--log --gui`) o overlay trasparente sopra il gioco (`--log --overlay`) |
+| **Hearthstone su PC** (`--log`) | `Power.log` di Hearthstone | terminale, finestra (`--log --gui`) o pannello semitrasparente sopra il gioco (`--log --overlay`) |
 | **PC, solo testo** (`python main.py`) | PC | terminale |
 | **PC con finestra** (`--gui`) | PC | finestra con overlay e barra laterale |
 | **PC + overlay sul telefono** (`--serve`) | PC | sopra il gioco, sul telefono |
@@ -58,13 +58,14 @@ Le istruzioni per le due modalità Android sono in [`android/README.md`](android
    (se usi già HDT o Firestone c'è già). Dopo averlo aggiunto, riavvia Hearthstone.
 2. Avvia l'advisor prima o durante la partita:
    ```bash
-   python main.py --log --overlay  # overlay trasparente sopra il gioco
+   python main.py --log --overlay  # pannello semitrasparente senza bordi sopra il gioco
    python main.py --log --gui      # finestra accanto al gioco
    python main.py --log            # solo terminale
    ```
    Di default legge `C:\Program Files (x86)\Hearthstone\Logs` (la sessione più recente); se Hearthstone è altrove: `--log <cartella Logs>` oppure la variabile `HS_LOGS_DIR`.
 3. Nella finestra/overlay: consigli, **comp HSReplay** dalla migliore (solo quelle con le tribù della lobby, ricavate dai minion visti; clic per aprire core, add-on e strategia) e, **passando sopra il nome di una carta, la sua illustrazione**. Overlay: trascina la riga "≡ HS BG Advisor" per spostarlo, tasto destro sulla stessa riga per il menu (compatto, comp, shop/board/mano, opacità, chiudi); la finestra si sbiadisce quando il mouse non è sopra. Posizione e preferenze in `~/.hs_bg_advisor.json`.
-4. Demo senza giocare, su una partita registrata: `python main.py --log tests/fixtures/power_bg_season15.log.gz --replay`
+4. All'avvio le comp si aggiornano da sole (al massimo una volta al giorno) dall'API `comp_guides` di HSReplay, la stessa che usa HDT: `tools/update_comps.py`. Senza rete restano quelle salvate; `--no-update` per non scaricarle.
+5. Demo senza giocare, su una partita registrata: `python main.py --log tests/fixtures/power_bg_season15.log.gz --replay`
 
 Come funziona (`log_reader.py`): ogni oggetto della partita è un'entità con dei tag; dallo stato delle entità si ricava lo stesso `GameState` della visione, quindi `advisor.py` è lo stesso per PC e telefono. Shop = minion e incantesimi in gioco controllati da Bob durante l'acquisto; oro = `RESOURCES - RESOURCES_USED + TEMP_RESOURCES`; taverna = `PLAYER_TECH_LEVEL`; costo upgrade = `COST` del pulsante `TB_BaconShopTechUpNN_Button`; turno = (`TURN` + 1) / 2, perché nel log acquisto e combattimento sono turni separati. I nomi nel log sono nella lingua del client: quelli inglesi (usati dalle comp HSReplay) vengono da `cards.json` tramite il `CardID`.
 
@@ -105,7 +106,7 @@ In VS Code ci sono dei task pronti (`Ctrl+Shift+P > Tasks: Run Task`): avvio ove
 ## Test
 
 ```bash
-python -m pytest -q        # 85 test, ~10 secondi, non serve nessun programma esterno
+python -m pytest -q        # 88 test, ~10 secondi, non serve nessun programma esterno
 ```
 
 ## Strumenti (`tools/`)
@@ -113,7 +114,8 @@ python -m pytest -q        # 85 test, ~10 secondi, non serve nessun programma es
 - `calibrate.py shot.png`: sovrappone allo screenshot le regioni calibrate.
 - `match_report.py shot.png [...] [--sheet tavola.png]`: carte riconosciute con punteggio e tavola di controllo.
 - `debug_stats.py shot.png`: dove il codice vede le carte e quali attacco/vita legge (per diagnosticare errori sui numeri).
-- `parse_hsreplay_comps.py export.md`: aggiorna `data/comps.json` da un export in markdown della tier list HSReplay.
+- `update_comps.py`: aggiorna `data/comps.json` dall'API delle comp di HSReplay (le carte arrivano come `dbfId`, tradotti con `cards.json`).
+- `parse_hsreplay_comps.py export.md`: aggiorna `data/comps.json` da un export in markdown della tier list HSReplay (metodo vecchio, a mano).
 - `build_card_db.py`: scarica carte e illustrazioni da HearthstoneJSON.
 
 ## Limiti noti

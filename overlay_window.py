@@ -2,9 +2,9 @@
 
 Due stili:
 - finestra normale (--gui): sfondo scuro, si sbiadisce quando il mouse non c'e' sopra;
-- overlay (--overlay): niente bordi ne' sfondo, solo testo con contorno sopra il gioco. Su Windows le zone
-  trasparenti lasciano passare i clic al gioco. Si sposta trascinando la riga del titolo; tasto destro sul titolo
-  per il menu (compatto, sezioni, opacita', chiudi). Posizione e preferenze restano in ~/.hs_bg_advisor.json.
+- overlay (--overlay): pannello scuro semitrasparente senza bordi, sopra il gioco. Si sposta trascinando la riga
+  del titolo; tasto destro sul titolo per il menu (compatto, sezioni, opacita', chiudi).
+Posizione e preferenze restano in ~/.hs_bg_advisor.json.
 
 Passando con il mouse sul nome di una carta compare la sua illustrazione (data/card_art/<id>.jpg).
 """
@@ -18,14 +18,13 @@ SETTINGS = Path.home() / ".hs_bg_advisor.json"
 ART_DIR = ROOT / "data" / "card_art"
 
 WIDTH = 400
-TRANSPARENT = "#010101"      # colore chiave reso trasparente; quasi nero, cosi' i bordi del testo non si vedono
 PANEL_BG = "#1b1d23"
 FG, DIM, TITLE = "#F2F2F2", "#9AA0AA", "#FFD166"
 ACTION_COLORS = {"BUY": "#7CFC9A", "UPGRADE": "#FFD166", "ROLL": "#8EC5FF", "FREEZE": "#9AE6FF",
                  "HOLD": "#C9B6FF", "SELL": "#FF9F80", "INFO": "#E0E0E0"}
 TIER_COLORS = {"S": "#FF7B7B", "A": "#FFB86B", "B": "#FFE08A"}
-CHIP_BG = "#23262e"          # riquadro dietro i nomi delle carte: lo rende "afferrabile" dal mouse anche in overlay
-DEFAULTS = {"x": 40, "y": 120, "alpha": 0.92, "idle_alpha": 0.55, "compact": False,
+CHIP_BG = "#262a33"          # riquadro dietro i nomi delle carte (zona per l'anteprima al passaggio del mouse)
+DEFAULTS = {"x": 40, "y": 120, "alpha": 0.88, "idle_alpha": 0.6, "compact": False,
             "show_comps": True, "show_cards": False, "max_comps": 8}
 
 
@@ -95,14 +94,10 @@ class AdvisorWindow:
         self.root = root = tk.Tk()
         root.title("Hearthstone BG Advisor")
         root.attributes("-topmost", True)
-        bg = TRANSPARENT if overlay else PANEL_BG
+        bg = PANEL_BG
         root.configure(bg=bg)
         if overlay:
-            root.overrideredirect(True)
-            try:
-                root.attributes("-transparentcolor", TRANSPARENT)     # solo Windows
-            except tk.TclError:
-                pass
+            root.overrideredirect(True)          # niente barra del titolo: si sposta dalla riga "≡ HS BG Advisor"
         root.geometry(f"{WIDTH}x300+{self.cfg['x']}+{self.cfg['y']}")
         root.attributes("-alpha", self.cfg["alpha"])
         self.canvas = tk.Canvas(root, bg=bg, highlightthickness=0, width=WIDTH, height=300)
@@ -213,14 +208,10 @@ class AdvisorWindow:
 
     # --- disegno ----------------------------------------------------------------------------------
     def _text(self, x, y, text, fill=FG, size=10, bold=False, tag=None, width=None):
-        """Testo con contorno scuro (leggibile sopra il gioco in overlay); ritorna la y della riga dopo."""
+        """Testo a capo sulla larghezza del pannello; ritorna la y della riga dopo."""
         font = ("Segoe UI", size, "bold" if bold else "normal")
         width = width or (WIDTH - x - 8)
         tags = (tag,) if tag else ()
-        if self.overlay:
-            for dx, dy in ((-1, -1), (1, -1), (-1, 1), (1, 1), (0, 2), (2, 0), (-2, 0), (0, -2)):
-                self.canvas.create_text(x + dx, y + dy, text=text, anchor="nw", fill="#000000", font=font,
-                                        width=width, tags=tags)
         item = self.canvas.create_text(x, y, text=text, anchor="nw", fill=fill, font=font, width=width, tags=tags)
         box = self.canvas.bbox(item)
         return (box[3] if box else y + size * 2) + 2

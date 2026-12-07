@@ -143,7 +143,22 @@ def run_gui(logs_dir, server=None, overlay=False, interval_ms=300):
     win.root.mainloop()
 
 
-def run(log_arg, gui=False, do_replay=False, server=None, overlay=False):
+def refresh_comps():
+    """Comp HSReplay aggiornate dall'API, al massimo una volta al giorno; se la rete non va si usano quelle salvate."""
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    try:
+        import update_comps
+        msg = update_comps.update(force=False)
+    except Exception as e:  # noqa: BLE001
+        print(f"Comp HSReplay non aggiornate ({e}): uso quelle salvate in data/comps.json")
+        return
+    if msg:
+        print(msg)
+        advisor.COMPS = advisor.load_comps()
+
+
+def run(log_arg, gui=False, do_replay=False, server=None, overlay=False, update=True):
     target = Path(log_arg) if log_arg else DEFAULT_LOGS_DIR
     if do_replay:
         if not target.is_file():
@@ -153,6 +168,8 @@ def run(log_arg, gui=False, do_replay=False, server=None, overlay=False):
         raise SystemExit(f"Cartella dei log non trovata: {target}\n"
                          "Indica quella giusta con --log <cartella Logs di Hearthstone> "
                          "(oppure la variabile d'ambiente HS_LOGS_DIR).")
+    if update:
+        refresh_comps()
     if target.is_dir() and latest_power_log(target) is None:
         print(f"Nessun Power.log in {target}: avvia Hearthstone (con il log [Power] attivo), lo aspetto.")
     if gui or overlay:

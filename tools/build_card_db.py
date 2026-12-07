@@ -43,6 +43,7 @@ def main():
         pool = bool(c.get("isBattlegroundsPoolSpell") if spell else c.get("isBattlegroundsPoolMinion"))
         entry = {
             "id": c["id"],
+            "dbfId": c.get("dbfId"),       # l'API delle comp di HSReplay usa questi id (tools/update_comps.py)
             "name": c["name"],
             "tier": c["techLevel"],
             "tribe": (c.get("race") or "").title(),

@@ -66,7 +66,9 @@ def main():
                          r"(default C:\Program Files (x86)\Hearthstone\Logs o $HS_LOGS_DIR)")
     ap.add_argument("--replay", action="store_true", help="con --log FILE: rigioca un Power.log salvato (anche .gz)")
     ap.add_argument("--overlay", action="store_true",
-                    help="con --log: overlay trasparente sopra il gioco invece della finestra")
+                    help="con --log: pannello semitrasparente senza bordi sopra il gioco invece della finestra")
+    ap.add_argument("--no-update", action="store_true",
+                    help="con --log: non scaricare le comp aggiornate da HSReplay all'avvio")
     args = ap.parse_args()
 
     if args.log is not None:
@@ -77,7 +79,8 @@ def main():
             server = StateServer(args.serve_host, args.serve).start()
             print(f"Server overlay su http://{args.serve_host}:{server.port}/state")
         try:
-            pc_app.run(args.log or None, gui=args.gui, do_replay=args.replay, server=server, overlay=args.overlay)
+            pc_app.run(args.log or None, gui=args.gui, do_replay=args.replay, server=server, overlay=args.overlay,
+                       update=not args.no_update)
         except KeyboardInterrupt:
             pass
         return
