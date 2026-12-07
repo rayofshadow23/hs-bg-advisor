@@ -24,6 +24,7 @@ FG, DIM, TITLE = "#F2F2F2", "#9AA0AA", "#FFD166"
 ACTION_COLORS = {"BUY": "#7CFC9A", "UPGRADE": "#FFD166", "ROLL": "#8EC5FF", "FREEZE": "#9AE6FF",
                  "HOLD": "#C9B6FF", "SELL": "#FF9F80", "INFO": "#E0E0E0"}
 TIER_COLORS = {"S": "#FF7B7B", "A": "#FFB86B", "B": "#FFE08A"}
+CHIP_BG = "#23262e"          # riquadro dietro i nomi delle carte: lo rende "afferrabile" dal mouse anche in overlay
 DEFAULTS = {"x": 40, "y": 120, "alpha": 0.92, "idle_alpha": 0.55, "compact": False,
             "show_comps": True, "show_cards": False, "max_comps": 8}
 
@@ -48,11 +49,12 @@ class CardArt:
     """Illustrazioni per id e per nome (le carte delle comp hanno solo il nome)."""
 
     def __init__(self, card_db, size=170):
-        self.size, self._cache = size, {}
+        self.size, self._cache, self.error = size, {}, None
         self.by_name = {}
-        for c in card_db:
-            if c.get("type", "minion") == "minion" and (c.get("pool") or c["name"] not in self.by_name):
-                self.by_name[c["name"].lower()] = c["id"]
+        for c in card_db:      # a parita' di nome vince la carta del pool (che ha l'illustrazione)
+            key = c["name"].lower()
+            if c.get("type", "minion") == "minion" and (c.get("pool") or key not in self.by_name):
+                self.by_name[key] = c["id"]
 
     def path(self, card_id=None, name=None):
         cid = card_id or self.by_name.get((name or "").lower())
@@ -71,7 +73,9 @@ class CardArt:
                 from PIL import Image, ImageTk
                 img = Image.open(p).convert("RGB").resize((self.size, self.size))
                 self._cache[p] = ImageTk.PhotoImage(img)
-            except Exception:  # noqa: BLE001 (Pillow assente o file rovinato: niente immagine)
+            except Exception as e:  # noqa: BLE001 (Pillow assente o file rovinato: niente immagine)
+                self.error = f"{type(e).__name__}: {e}"
+                print(f"Anteprima carta non disponibile ({p.name}): {self.error}")
                 self._cache[p] = None
         return self._cache[p]
 
@@ -85,6 +89,8 @@ class AdvisorWindow:
         self.state, self.tips, self.status = None, [], ""
         self.open_comp = None          # nome della comp aperta nel pannello
         self._drag = None
+        self.hover_targets = {}        # tag dell'elemento -> (card_id, nome) per l'anteprima
+        self._hovered = None
 
         self.root = root = tk.Tk()
         root.title("Hearthstone BG Advisor")
@@ -101,6 +107,8 @@ class AdvisorWindow:
         root.attributes("-alpha", self.cfg["alpha"])
         self.canvas = tk.Canvas(root, bg=bg, highlightthickness=0, width=WIDTH, height=300)
         self.canvas.pack(fill="both", expand=True)
+        self.canvas.bind("<Motion>", self._on_motion)
+        self.canvas.bind("<Leave>", self.hide_art)
 
         self.tip_win = tk.Toplevel(root)
         self.tip_win.overrideredirect(True)
@@ -169,17 +177,38 @@ class AdvisorWindow:
         save_settings(self.cfg)
 
     # --- illustrazioni al passaggio del mouse -----------------------------------------------------------
-    def show_art(self, e, card_id=None, name=None, caption=""):
-        photo = self.art.photo(card_id, name)
-        if photo is None and not caption:
+    def _on_motion(self, e):
+        """Cerca sotto il mouse un elemento con anteprima. Si guarda un quadratino attorno al puntatore invece
+        di aspettare <Enter> sul singolo testo: in overlay il mouse "vede" solo i pixel disegnati."""
+        target = None
+        for item in reversed(self.canvas.find_overlapping(e.x - 2, e.y - 2, e.x + 2, e.y + 2)):
+            target = next((t for t in self.canvas.gettags(item) if t in self.hover_targets), None)
+            if target:
+                break
+        if target == self._hovered:
+            if target:
+                self.tip_win.geometry(f"+{e.x_root + 18}+{e.y_root + 12}")
             return
-        self.tip_label.config(image=photo or "", text=caption or name or "")
+        self._hovered = target
+        if target:
+            self.show_art(e, *self.hover_targets[target])
+        else:
+            self.hide_art()
+
+    def show_art(self, e, card_id=None, name=None):
+        photo = self.art.photo(card_id, name)
+        if photo is not None:
+            self.tip_label.config(image=photo, text="")
+        else:
+            why = self.art.error if self.art.path(card_id, name) else "nessuna illustrazione per questa carta"
+            self.tip_label.config(image="", text=f"{name}\n({why})")
         self.tip_label.image = photo
         self.tip_win.geometry(f"+{e.x_root + 18}+{e.y_root + 12}")
         self.tip_win.deiconify()
         self.tip_win.lift()
 
     def hide_art(self, e=None):
+        self._hovered = None
         self.tip_win.withdraw()
 
     # --- disegno ----------------------------------------------------------------------------------
@@ -196,9 +225,14 @@ class AdvisorWindow:
         box = self.canvas.bbox(item)
         return (box[3] if box else y + size * 2) + 2
 
-    def _hover(self, tag, card_id=None, name=None, caption=""):
-        self.canvas.tag_bind(tag, "<Enter>", lambda e: self.show_art(e, card_id, name, caption))
-        self.canvas.tag_bind(tag, "<Leave>", self.hide_art)
+    def _card_row(self, x, y, label, tag, card_id=None, name=None, fill=FG, size=10):
+        """Riga con il nome di una carta: riquadro dietro (bersaglio per il mouse) e anteprima al passaggio."""
+        top = y
+        y = self._text(x + 4, y + 1, label, fill=fill, size=size, tag=tag)
+        rect = self.canvas.create_rectangle(x, top, WIDTH - 8, y, fill=CHIP_BG, outline="", tags=(tag,))
+        self.canvas.tag_lower(rect)
+        self.hover_targets[tag] = (card_id, name)
+        return y + 1
 
     def update(self, state, tips, status=""):
         self.state, self.tips, self.status = state, tips, status
@@ -208,6 +242,7 @@ class AdvisorWindow:
         from pc_app import describe
         c, st = self.canvas, self.state
         c.delete("all")
+        self.hover_targets = {}
         self.hide_art()
         y = 6
         # riga del titolo: si trascina per spostare, tasto destro per il menu
@@ -241,8 +276,7 @@ class AdvisorWindow:
         for i, m in enumerate(cards):
             tag = f"card_{title}_{i}"
             label = m.name if m.is_spell else f"{m.name}  {m.attack}/{m.health}"
-            y = self._text(14, y, label, tag=tag)
-            self._hover(tag, m.card_id, m.name)
+            y = self._card_row(14, y, label, tag, m.card_id, m.name)
         return y
 
     def _comps(self, y):
@@ -274,9 +308,8 @@ class AdvisorWindow:
             for j, card in enumerate(cards):
                 tag = f"cc_{title}_{j}"
                 ok = card["name"].lower() in mine
-                y = self._text(32, y, f"{'✓ ' if ok else ''}{card['name']}  (T{card['tavern_tier']})",
-                               fill="#7CFC9A" if ok else FG, size=9, tag=tag)
-                self._hover(tag, name=card["name"])
+                y = self._card_row(32, y, f"{'✓ ' if ok else ''}{card['name']}  (T{card['tavern_tier']})", tag,
+                                   name=card["name"], fill="#7CFC9A" if ok else FG, size=9)
         for title, key in (("Quando", "commit"), ("Strategia", "strategy")):
             if comp.get(key):
                 y = self._text(26, y, f"{title}: {comp[key]}", fill=DIM, size=8)
