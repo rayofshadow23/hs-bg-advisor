@@ -25,6 +25,14 @@ def _noise_card(seed):
 
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
+# Le comp HSReplay cambiano a ogni stagione: i test della logica usano un set fisso (Season 14),
+# cosi' aggiornare data/comps.json non rompe i test.
+PINNED_COMPS = advisor.load_comps(FIXTURES / "comps_season14.json")
+
+
+@pytest.fixture(autouse=True)
+def _pinned_comps(monkeypatch):
+    monkeypatch.setattr(advisor, "COMPS", PINNED_COMPS)
 # Template matching sostituisce Tesseract per l'esecuzione standalone su Android
 HAS_TESSERACT = True
 # Screenshot reali dell'app (fase di acquisto): (file, carte shop, minion board, oro, livello, upgrade, armatura)
@@ -205,9 +213,9 @@ def test_key_card_tips_from_comps():
 
 
 def test_comps_file_is_valid():
-    comps = advisor.load_comps()
-    assert len(comps) == 31
-    assert {c["tier"] for c in comps} == {1, 2, 3}
+    comps = advisor.load_comps()  # il file reale della stagione corrente
+    assert len(comps) >= 5
+    assert {c["tier"] for c in comps} <= {1, 2, 3}
     assert all(c["core"] and {"name", "tavern_tier"} <= set(c["core"][0]) for c in comps)
 
 
@@ -416,7 +424,7 @@ def _other_core(comps, comp, tier=1):
 
 
 def test_committed_comp_hides_other_comps_late():
-    comps = advisor.load_comps()
+    comps = advisor.COMPS
     mine = comps[0]
     board = [Minion(x["name"], 4) for x in mine["core"][:2]]
     other, _ = _other_core(comps, mine)
@@ -430,7 +438,7 @@ def test_committed_comp_hides_other_comps_late():
 
 
 def test_committed_tribe_hides_other_tribes_late():
-    comps = advisor.load_comps()
+    comps = advisor.COMPS
     board = [Minion("Pezzo A", 3, "Mech"), Minion("Pezzo B", 3, "Mech"), Minion("Pezzo C", 4, "Mech")]
     other = next(c for c in comps if c["tier"] == 1 and c["tribe"] == "Quilboar")["core"][0]["name"]
     mech_core = next(c for c in comps if c["tier"] == 1 and c["tribe"] == "Mechs")["core"][0]["name"]
@@ -440,7 +448,7 @@ def test_committed_tribe_hides_other_tribes_late():
 
 
 def test_late_game_lone_core_not_suggested_without_commitment():
-    comps = advisor.load_comps()
+    comps = advisor.COMPS
     core = comps[0]["core"][0]["name"]
     st = GameState(phase="recruit", gold=6, tavern_tier=5, turn=9, shop=[Minion(core, 5)], board=[Minion("Altro", 3, "Beast")])
     assert advisor.structured_key_card_tips(st) == []
@@ -456,7 +464,7 @@ def test_committed_player_is_told_to_roll_not_to_buy_random_card():
 
 # --- vendita per fare spazio ---
 def _committed_board(extra):
-    comps = advisor.load_comps()
+    comps = advisor.COMPS
     mine = comps[0]  # Mechs - APM Magnetic
     core = [Minion(x["name"], 5, "Mech", 10, 10) for x in mine["core"][:3]]
     return mine, core + extra
