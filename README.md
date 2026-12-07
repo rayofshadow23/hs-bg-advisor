@@ -106,7 +106,7 @@ In VS Code ci sono dei task pronti (`Ctrl+Shift+P > Tasks: Run Task`): avvio ove
 ## Test
 
 ```bash
-python -m pytest -q        # 88 test, ~10 secondi, non serve nessun programma esterno
+python -m pytest -q        # 98 test, ~10 secondi, non serve nessun programma esterno
 ```
 
 ## Strumenti (`tools/`)
@@ -123,7 +123,7 @@ python -m pytest -q        # 88 test, ~10 secondi, non serve nessun programma es
 - La **mano** e lo stato di **freeze** non sono ancora letti dallo schermo.
 - Il passo della griglia del board è calibrato con 1-4 minion; con 6-7 minion le posizioni possono essere sfasate (le cifre di attacco e vita si leggono comunque, i nomi potrebbero no).
 - I dati delle comp sono quelli dell'ultimo export HSReplay (`_scraped` in `data/comps.json`): vanno aggiornati a ogni patch. I test usano copie fisse della Season 14 (`tests/fixtures/comps_season14.json`, `cards_season14.json`), così aggiornare i dati non li rompe.
-- Modalità PC: la Timewarped Tavern (turni 6 e 9) non è ancora gestita dai consigli.
+- La stima di combattimento (`combat_sim.py`) è APPROSSIMATA: gestisce statistiche e keyword base (Scudo Divino, Provocazione, Veleno/Velenoso, Rinato, Raffica), ma non gli effetti delle singole carte (rantoli, evocazioni, grida di battaglia). Non è Bob's Buddy. Il board avversario si legge dal log a inizio combattimento.
 - Un'app di terze parti sopra il gioco non è garantita dalle regole di Blizzard: nessun tap automatico, e un'automazione dei tap renderebbe reale il rischio di ban.
 
 Piano e stato del lavoro Android: [`docs/ANDROID_PLAN.md`](docs/ANDROID_PLAN.md).

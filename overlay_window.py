@@ -249,6 +249,8 @@ class AdvisorWindow:
         in_game = st is not None and st.phase in ("recruit", "combat")
         if in_game and self.cfg["show_comps"] and not self.cfg["compact"]:
             y = self._comps(y + 8)
+        if st is not None and st.phase == "combat" and st.enemy_board and not self.cfg["compact"]:
+            y = self._cards(y + 8, "Board avversario", st.enemy_board)
         if in_game and self.cfg["show_cards"] and not self.cfg["compact"]:
             if st.phase == "recruit":
                 y = self._cards(y + 8, "Shop", st.shop)

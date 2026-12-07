@@ -13,6 +13,7 @@ class Minion:
     health: Optional[int] = None
     is_spell: bool = False              # incantesimo della taverna (nello shop, senza goccia della vita)
     card_id: str = ""                   # CardID (solo dal log): serve a mostrare l'illustrazione
+    keywords: set = field(default_factory=set)   # DIVINE_SHIELD, TAUNT, VENOMOUS... (solo dal log)
 
 
 @dataclass
@@ -30,6 +31,8 @@ class GameState:
     hand: list = field(default_factory=list)   # non ancora letta dallo schermo: lista vuota = sconosciuta
     frozen: Optional[bool] = None              # shop congelato? non ancora letto
     lobby_tribes: list = field(default_factory=list)   # tribu' presenti nella partita (solo dal log, modalita' PC)
+    enemy_board: list = field(default_factory=list)    # board avversario in combattimento (solo dal log)
+    timewarped: bool = False           # Timewarped Tavern attiva in questo turno (turni 6 e 9)
     shop_rects: list = field(default_factory=list)
     board_rects: list = field(default_factory=list)
 

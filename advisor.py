@@ -279,6 +279,9 @@ def structured_advise(state):
         return [Tip(text=msg, action="INFO")]
 
     tips = []
+    if getattr(state, "timewarped", False):
+        tips.append(Tip(text="Timewarped Tavern: ai turni 6 e 9 spendi la Chronum su carte che non escono da Bob. "
+                             "Valuta scaling o carte forti fuori taverna.", action="INFO", role="timewarped", score=5.0))
     gold = state.gold or 0
     tier = state.tavern_tier or 1
     turn = state.turn

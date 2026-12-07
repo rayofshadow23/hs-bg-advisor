@@ -53,8 +53,40 @@ def print_state(st, tips):
         print("  >", t.text)
 
 
+_combat_cache = {}
+
+
+def combat_estimate(st):
+    """Stima approssimata vittoria/pari/sconfitta dal board avversario letto in combattimento. None se non disponibile."""
+    if st is None or st.phase != "combat" or not st.enemy_board:
+        return None
+    from combat_sim import from_minions, simulate
+    mine, enemy = from_minions(st.board), from_minions(st.enemy_board)
+    if not mine and not enemy:
+        return None
+    key = (st.turn, tuple((m.name, m.attack, m.health, tuple(sorted(m.keywords))) for m in st.board + st.enemy_board))
+    if key not in _combat_cache:
+        _combat_cache.clear()
+        _combat_cache[key] = simulate(mine, enemy, runs=800, tavern_tier=st.tavern_tier or 0, seed=st.turn)
+    return _combat_cache[key]
+
+
 def advise(st):
-    return advisor.structured_advise(st) if st is not None and st.phase == "recruit" else []
+    if st is None:
+        return []
+    if st.phase == "recruit":
+        return advisor.structured_advise(st)
+    if st.phase == "combat":
+        from advisor import Tip
+        est = combat_estimate(st)
+        if est is None:
+            return [Tip(text="Combattimento: board avversario non ancora letto.", action="INFO")]
+        act = "BUY" if est.win_pct >= 55 else ("SELL" if est.loss_pct >= 55 else "INFO")
+        tips = [Tip(text="Stima (approssimata, solo statistiche e keyword base): " + est.headline(), action=act)]
+        if est.avg_damage_taken >= 1 and est.loss_pct >= 20:
+            tips.append(Tip(text=f"Se perdi, circa {est.avg_damage_taken:.0f} danni.", action="INFO"))
+        return tips
+    return []
 
 
 def _key(st, tips):

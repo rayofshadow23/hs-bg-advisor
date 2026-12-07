@@ -36,6 +36,7 @@ _RE_HIDE = re.compile(r"^HIDE_ENTITY - Entity=(.*) tag=(\S+) value=(\S*)")
 _RE_CHANGE = re.compile(r"^TAG_CHANGE Entity=(.*) tag=(\S+) value=(\S*)")
 
 CARD_TYPES = ("MINION", "BATTLEGROUND_SPELL")
+KEYWORDS = ("DIVINE_SHIELD", "TAUNT", "POISONOUS", "VENOMOUS", "REBORN", "WINDFURY", "MEGA_WINDFURY", "STEALTH")
 # valori di CARDRACE nel log -> nome della tribu' come in cards.json/comp
 RACE_NAMES = {"MECHANICAL": "Mech", "PET": "Beast", "QUILBOAR": "Quilboar"}
 NOT_TRIBES = {"", "INVALID", "BLANK", "ALL", "NONE"}
@@ -81,6 +82,9 @@ class PowerLogParser:
         self.game_entity = None
         self.local_player = None     # entity id del giocatore locale
         self.local_pid = None        # PlayerID (valore del tag CONTROLLER) del giocatore locale
+        self.combat_snapshot = None  # (mio board, board avversario) congelati a inizio combattimento
+        self._in_combat = False      # fra l'inizio e la fine della fase di combattimento
+        self._combat_locked = False  # True dopo il primo attacco: lo snapshot e' definitivo
         self.other_player = None     # entity id dell'altro giocatore: Bob in reclutamento, l'avversario in combattimento
         self.other_pid = None
         self._players = {}           # nome (BattleTag) -> entity id
@@ -144,8 +148,16 @@ class PowerLogParser:
             eid = self._resolve(c.group(1))
             if eid is not None:
                 self._set(eid, c.group(2), c.group(3))
-                if eid == self.game_entity and c.group(2) == "STEP" and c.group(3) == "FINAL_GAMEOVER":
-                    self.game_over = True
+                if self._in_combat and not self._combat_locked:
+                    if c.group(2) == "ATTACKING" and c.group(3) == "1":
+                        self._combat_locked = True      # il combattimento e' iniziato: fissa la formazione
+                    elif c.group(2) in ("ZONE", "ZONE_POSITION"):
+                        self._refresh_combat_boards()
+                if eid == self.game_entity:
+                    if c.group(2) == "STEP" and c.group(3) == "FINAL_GAMEOVER":
+                        self.game_over = True
+                    elif c.group(2) == "BACON_IN_COMBAT_PHASE":
+                        self._on_combat_phase(c.group(3) == "1")
 
     def _game_info(self, key, value):
         if key == "GameType":
@@ -154,6 +166,26 @@ class PowerLogParser:
             # "PlayerID=7, PlayerName=rayofshadow#2231": il nome serve a risolvere TAG_CHANGE Entity=<nome>
             pid, _, name = value.partition(", PlayerName=")
             self._players[name.strip()] = int(pid)
+
+    def _on_combat_phase(self, in_combat):
+        # mio board: congelato a inizio combattimento (prima degli attacchi). Board avversario: catturato appena
+        # compare, perche' il gioco lo trasmette subito DOPO il segnale di combattimento, non insieme.
+        self._in_combat = in_combat
+        if in_combat:
+            self._combat_locked = False
+            self._refresh_combat_boards()
+        else:
+            self.combat_snapshot = None
+
+    def _board(self, controller):
+        return [self._minion(e) for e in self._cards(controller, "PLAY") if e.tag("CARDTYPE") == "MINION"]
+
+    def _refresh_combat_boards(self):
+        # i due board si trasmettono riga per riga dopo il segnale di combattimento: li si riaggiorna finche'
+        # non parte il primo attacco (_combat_locked), cosi' si cattura la formazione iniziale completa.
+        if self._in_combat and not self._combat_locked and self.local_pid is not None:
+            enemy = self._board(self.other_pid) if self.other_pid is not None else []
+            self.combat_snapshot = (self._board(self.local_pid), enemy)
 
     def _ent(self, eid):
         e = self.entities.get(eid)
@@ -219,8 +251,9 @@ class PowerLogParser:
         if e.tag("CARDTYPE") == "BATTLEGROUND_SPELL":
             return Minion(name, e.num("TECH_LEVEL"), "", is_spell=True, card_id=base)
         tribe = _tribe_name(e.tag("CARDRACE")) or card.get("tribe", "")
+        kw = {k for k in KEYWORDS if e.tag(k) == "1"}
         return Minion(name, e.num("TECH_LEVEL") or card.get("tier", 0), tribe,
-                      e.num("ATK"), e.num("HEALTH") - e.num("DAMAGE"), card_id=base)
+                      e.num("ATK"), e.num("HEALTH") - e.num("DAMAGE"), card_id=base, keywords=kw)
 
     def state(self):
         """GameState della partita Battlegrounds in corso, None se non c'e'."""
@@ -256,6 +289,12 @@ class PowerLogParser:
         st.board = [self._minion(e) for e in self._cards(self.local_pid, "PLAY") if e.tag("CARDTYPE") == "MINION"]
         st.hand = [self._minion(e) for e in self._cards(self.local_pid, "HAND")]
         st.lobby_tribes = self.lobby_tribes()
+        g = self.entities.get(self.game_entity)
+        # Timewarped Tavern: attiva nei turni (round) in cui il gioco segnala l'alt tavern in corso
+        st.timewarped = bool(g and g.tag("BACON_ALT_TAVERN_IN_PROGRESS") == "1")
+        if st.phase == "combat" and self.combat_snapshot:
+            st.board, st.enemy_board = self.combat_snapshot
+            return st
         if st.phase == "recruit" and self.other_pid is not None:
             shop = self._cards(self.other_pid, "PLAY")
             st.shop = [self._minion(e) for e in shop]
