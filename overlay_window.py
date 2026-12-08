@@ -24,6 +24,9 @@ ACTION_COLORS = {"BUY": "#7CFC9A", "UPGRADE": "#FFD166", "ROLL": "#8EC5FF", "FRE
                  "HOLD": "#C9B6FF", "SELL": "#FF9F80", "INFO": "#E0E0E0"}
 TIER_COLORS = {"S": "#FF7B7B", "A": "#FFB86B", "B": "#FFE08A"}
 CHIP_BG = "#262a33"          # riquadro dietro i nomi delle carte (zona per l'anteprima al passaggio del mouse)
+CORE_FILL, ADDON_FILL = "#7CFC9A", "#FFE08A"          # carte della comp attiva evidenziate su shop/board/mano
+CORE_CHIP, ADDON_CHIP = "#1f3a28", "#3a341f"
+WIN_COLOR, TIE_COLOR, LOSS_COLOR = "#4CAF50", "#6b7280", "#E05555"
 DEFAULTS = {"x": 40, "y": 120, "alpha": 0.88, "idle_alpha": 0.6, "compact": False,
             "show_comps": True, "show_cards": False, "max_comps": 8}
 
@@ -98,6 +101,8 @@ class AdvisorWindow:
         root.configure(bg=bg)
         if overlay:
             root.overrideredirect(True)          # niente barra del titolo: si sposta dalla riga "≡ HS BG Advisor"
+        if not SETTINGS.exists():                # primo avvio: posizionati da solo in alto a destra
+            self.auto_position(save=False)
         root.geometry(f"{WIDTH}x300+{self.cfg['x']}+{self.cfg['y']}")
         root.attributes("-alpha", self.cfg["alpha"])
         self.canvas = tk.Canvas(root, bg=bg, highlightthickness=0, width=WIDTH, height=300)
@@ -120,6 +125,7 @@ class AdvisorWindow:
         self.menu.add_command(label="Piu' opaco", command=lambda: self._alpha(+0.1))
         self.menu.add_command(label="Piu' trasparente", command=lambda: self._alpha(-0.1))
         self.menu.add_separator()
+        self.menu.add_command(label="Riposiziona (in alto a destra)", command=lambda: self.auto_position(save=True))
         self.menu.add_command(label="Chiudi", command=self.close)
 
         root.bind("<Enter>", lambda e: root.attributes("-alpha", self.cfg["alpha"]))
@@ -132,6 +138,18 @@ class AdvisorWindow:
         root.after(400, lambda: root.attributes("-alpha", self.cfg["idle_alpha"]))
 
     # --- impostazioni -------------------------------------------------------------------------------
+    def auto_position(self, save=True):
+        """Mette l'overlay in alto a destra dello schermo (fuori dal centro del tavolo e dalla fascia tribu')."""
+        try:
+            sw = self.root.winfo_screenwidth()
+        except Exception:  # noqa: BLE001 (schermo non disponibile nei test)
+            sw = 1920
+        self.cfg["x"] = max(0, sw - WIDTH - 24)
+        self.cfg["y"] = 90
+        if save:
+            self.root.geometry(f"+{self.cfg['x']}+{self.cfg['y']}")
+            save_settings(self.cfg)
+
     def _toggle(self, key):
         self.cfg[key] = not self.cfg[key]
         save_settings(self.cfg)
@@ -216,24 +234,57 @@ class AdvisorWindow:
         box = self.canvas.bbox(item)
         return (box[3] if box else y + size * 2) + 2
 
-    def _card_row(self, x, y, label, tag, card_id=None, name=None, fill=FG, size=10):
+    def _card_row(self, x, y, label, tag, card_id=None, name=None, fill=FG, size=10, chip=CHIP_BG):
         """Riga con il nome di una carta: riquadro dietro (bersaglio per il mouse) e anteprima al passaggio."""
         top = y
         y = self._text(x + 4, y + 1, label, fill=fill, size=size, tag=tag)
-        rect = self.canvas.create_rectangle(x, top, WIDTH - 8, y, fill=CHIP_BG, outline="", tags=(tag,))
+        rect = self.canvas.create_rectangle(x, top, WIDTH - 8, y, fill=chip, outline="", tags=(tag,))
         self.canvas.tag_lower(rect)
         self.hover_targets[tag] = (card_id, name)
         return y + 1
 
+    def _role_of(self, name):
+        """'core', 'add-on' o None: ruolo di una carta nella comp attiva (quella aperta o quella rilevata)."""
+        if not self._active_core and not self._active_addons:
+            return None
+        n = (name or "").lower()
+        if n in self._active_core:
+            return "core"
+        if n in self._active_addons:
+            return "add-on"
+        return None
+
     def update(self, state, tips, status=""):
         self.state, self.tips, self.status = state, tips, status
         self.redraw()
+
+    def _resolve_active_comp(self):
+        """Comp su cui evidenziare le carte: quella aperta col clic, altrimenti quella rilevata dal board.
+        Imposta self._active_name/_active_core/_active_addons, usati da _role_of e _comps."""
+        self._active_core, self._active_addons, self._active_name = set(), set(), None
+        st = self.state
+        if st is None or st.phase not in ("recruit", "combat"):
+            return
+        name = self.open_comp
+        if name is None:
+            commit = advisor.commitment(st)
+            if commit["comp"]:
+                name = commit["comp"]["name"]       # la comp che l'advisor ha capito dal board
+        if not name:
+            return
+        comp = next((c for c in advisor.COMPS if c["name"] == name), None)
+        if comp is None:
+            return
+        self._active_name = name
+        self._active_core = {x["name"].lower() for x in comp["core"]}
+        self._active_addons = {x["name"].lower() for x in comp["addons"]} - self._active_core
 
     def redraw(self):
         from pc_app import describe
         c, st = self.canvas, self.state
         c.delete("all")
         self.hover_targets = {}
+        self._resolve_active_comp()
         self.hide_art()
         y = 6
         # riga del titolo: si trascina per spostare, tasto destro per il menu
@@ -243,6 +294,8 @@ class AdvisorWindow:
         c.tag_bind("handle", "<ButtonRelease-1>", self._drag_end)
         c.tag_bind("handle", "<Button-3>", lambda e: self.menu.tk_popup(e.x_root, e.y_root))
         y = self._text(8, y, describe(st), fill=TITLE, size=11, bold=True)
+        if st is not None and st.phase == "combat":
+            y = self._combat_bar(y + 2)
         for t in self.tips:
             y = self._text(8, y + 1, "• " + t.text, fill=ACTION_COLORS.get(t.action, FG))
 
@@ -262,6 +315,31 @@ class AdvisorWindow:
         c.config(height=h)
         self.root.geometry(f"{WIDTH}x{h}")
 
+    def _combat_bar(self, y):
+        """Barra vittoria/pari/sconfitta della stima di combattimento. Ritorna la y dopo la barra."""
+        from pc_app import combat_estimate
+        est = combat_estimate(self.state)
+        if est is None:
+            return y
+        x0, x1, h = 8, WIDTH - 8, 18
+        w = x1 - x0
+        segs = [(est.win_pct, WIN_COLOR), (est.tie_pct, TIE_COLOR), (est.loss_pct, LOSS_COLOR)]
+        cx = x0
+        for pct, color in segs:
+            seg_w = w * pct / 100.0
+            if seg_w > 0:
+                self.canvas.create_rectangle(cx, y, cx + seg_w, y + h, fill=color, outline="")
+                if seg_w > 26:
+                    self.canvas.create_text(cx + seg_w / 2, y + h / 2, text=f"{pct:.0f}%",
+                                            fill="#0b0b0b", font=("Segoe UI", 9, "bold"))
+            cx += seg_w
+        y += h + 2
+        verdict = ("Vinci" if est.win_pct >= 55 else "Perdi" if est.loss_pct >= 55 else "Incerto")
+        dmg = ""
+        if est.loss_pct >= 20 and est.avg_damage_taken >= 1:
+            dmg = f" · se perdi ~{est.avg_damage_taken:.0f} danni"
+        return self._text(8, y, f"{verdict} (stima approssimata){dmg}", fill=DIM, size=8)
+
     def _cards(self, y, title, cards):
         y = self._text(8, y, title, fill=DIM, size=9, bold=True)
         if not cards:
@@ -269,22 +347,31 @@ class AdvisorWindow:
         for i, m in enumerate(cards):
             tag = f"card_{title}_{i}"
             label = m.name if m.is_spell else f"{m.name}  {m.attack}/{m.health}"
-            y = self._card_row(14, y, label, tag, m.card_id, m.name)
+            role = self._role_of(m.name)
+            fill = CORE_FILL if role == "core" else ADDON_FILL if role == "add-on" else FG
+            chip = CORE_CHIP if role == "core" else ADDON_CHIP if role == "add-on" else CHIP_BG
+            y = self._card_row(14, y, label, tag, m.card_id, m.name, fill=fill, chip=chip)
         return y
 
     def _comps(self, y):
         rows = [r for r in advisor.comp_overview(self.state) if r["available"] is not False]
         lobby = ", ".join(self.state.lobby_tribes) if self.state.lobby_tribes else "in arrivo"
         y = self._text(8, y, f"Comp HSReplay  (tribu': {lobby})", fill=DIM, size=9, bold=True)
+        # la comp da espandere: quella aperta col clic, altrimenti quella rilevata dal board
+        expanded = self.open_comp or self._active_name
         for i, r in enumerate(rows[: self.cfg["max_comps"]]):
             comp = r["comp"]
             tag = f"comp_{i}"
             have = f"  {r['core_have']}/{r['core_total']} core" if r["core_have"] else ""
-            arrow = "▾" if self.open_comp == comp["name"] else "▸"
-            y = self._text(14, y, f"{arrow} {r['tier_label']}  {comp['name']}{have}",
-                           fill=TIER_COLORS.get(r["tier_label"], FG), bold=bool(r["core_have"]), tag=tag)
+            detected = comp["name"] == self._active_name and self.open_comp is None
+            arrow = "▾" if expanded == comp["name"] else "▸"
+            label = f"{arrow} {r['tier_label']}  {comp['name']}{have}"
+            if detected:
+                label += "  ← la tua comp"
+            y = self._text(14, y, label, fill=TIER_COLORS.get(r["tier_label"], FG),
+                           bold=bool(r["core_have"]) or detected, tag=tag)
             self.canvas.tag_bind(tag, "<Button-1>", lambda e, n=comp["name"]: self._open(n))
-            if self.open_comp == comp["name"]:
+            if expanded == comp["name"]:
                 y = self._comp_detail(y, comp)
         return y
 
