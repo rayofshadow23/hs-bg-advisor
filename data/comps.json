@@ -1,6 +1,6 @@
 {
- "_source": "HSReplay.net Comps Tier List - https://hsreplay.net/battlegrounds/comps/",
- "_scraped": "2026-12-07T07:02:07Z",
+ "_source": "HSReplay.net Comps Tier List - https://hsreplay.net/battlegrounds/comps/ (API comp_guides)",
+ "_scraped": "2026-12-07T08:58:54Z",
  "comps": [
   {
    "tribe": "Undead",
@@ -40,10 +40,12 @@
    ],
    "difficulty": 2,
    "rank": 0,
+   "previous_tier": 2,
    "summary": "Overflow your board to scale",
    "commit": "Scaretaker + Catacomb Crasher or Wintergrasp Ghoul + Titus Rivendare",
    "enablers": "Scaretaker, Wintergrasp Ghoul",
-   "strategy": "Stack as many deathrattles on an undead as possible using Scaretaker. Balinda Stonehearth doubles the Scaretaker effect. Then, use Monstrous Macaw to proc the deathrattle of the overflow unit. Catacomb Crasher and Thundering Abomination scale per overflowed card, and Titus Rivendare doubles the effect. ADVANCED: With a Wintergrasp Ghoul midgame setup, start putting deathrattles on the ghoul and proc that with Monstrous Macaw so you can get 10 Tomb Turning spells a turn along with a lot of overflow. Then, pick Mummifier to destroy and reborn your Scaretaker, and then destroy it with Maw Caster to reactivate it multiple times a turn."
+   "strategy": "Stack as many deathrattles on an undead as possible using Scaretaker. Balinda Stonehearth doubles the Scaretaker effect. Then, use Monstrous Macaw to proc the deathrattle of the overflow unit. Catacomb Crasher and Thundering Abomination scale per overflowed card, and Titus Rivendare doubles the effect. ADVANCED: With a Wintergrasp Ghoul midgame setup, start putting deathrattles on the ghoul and proc that with Monstrous Macaw so you can get 10 Tomb Turning spells a turn along with a lot of overflow. Then, pick Mummifier to destroy and reborn your Scaretaker, and then destroy it with Maw Caster to reactivate it multiple times a turn.",
+   "last_updated": "2026-12-05T13:32:52.116305Z"
   },
   {
    "tribe": "Demons",
@@ -95,10 +97,12 @@
    ],
    "difficulty": 1,
    "rank": 1,
+   "previous_tier": 2,
    "summary": "Cast spells to consume buffed shop.",
    "commit": "Early Sky Admiral Rogers + Proud Privateer or early Nonchalant Napper",
    "enablers": "Sky Admiral Rogers",
-   "strategy": "You must have an insane amount of economy to go for this comp. This is usually achieved with Rogers + Privateer. Buff the shop using Dream Inquisitor + Ashen Corruptor. Eat the shop using Batty Terrorguard. Stay infinite gold so you can cast as many bounties as possible. Without pirates in, use Nonchalant Napper as your spell generator."
+   "strategy": "You must have an insane amount of economy to go for this comp. This is usually achieved with Rogers + Privateer. Buff the shop using Dream Inquisitor + Ashen Corruptor. Eat the shop using Batty Terrorguard. Stay infinite gold so you can cast as many bounties as possible. Without pirates in, use Nonchalant Napper as your spell generator.",
+   "last_updated": "2026-12-05T04:56:39.121583Z"
   },
   {
    "tribe": "Murlocs",
@@ -146,10 +150,12 @@
    ],
    "difficulty": 1,
    "rank": 2,
+   "previous_tier": null,
    "summary": "Cast tavern 3 spells to scale Murlocs",
    "commit": "Brann Bronzebeard + Primitive Painter + Gorloc Gardener",
    "enablers": "Brann Bronzebeard, Gorloc Gardener",
-   "strategy": "Use Brann Bronzebeard + Gorloc Gardener to generate infinite gold. In the beginning, you'll need some Brann's Blessing using Greymist Infiltrator for a combat to achieve infinite gold. Then, scale using Primitive Painter. Scale premium murlocs such as Bubble Gunner which will have all keywords. ADVANCED: Start holding venomous Bubble Gunner in your hand and summoning with Diremuck Forager. Could even use golden Diremuck to summon golden Diremuck to summon more murlocs. Buff these murlocs in your hand using Ambitious Recruit."
+   "strategy": "Use Brann Bronzebeard + Gorloc Gardener to generate infinite gold. In the beginning, you'll need some Brann's Blessing using Greymist Infiltrator for a combat to achieve infinite gold. Then, scale using Primitive Painter. Scale premium murlocs such as Bubble Gunner which will have all keywords. ADVANCED: Start holding venomous Bubble Gunner in your hand and summoning with Diremuck Forager. Could even use golden Diremuck to summon golden Diremuck to summon more murlocs. Buff these murlocs in your hand using Ambitious Recruit.",
+   "last_updated": "2026-12-03T06:59:06.101640Z"
   },
   {
    "tribe": "Beasts",
@@ -193,10 +199,12 @@
    ],
    "difficulty": 2,
    "rank": 1,
+   "previous_tier": 3,
    "summary": "Scale summoned beasts in combat",
    "commit": "Goldrinn, the Great Wolf + Monstrous Macaw or Titus Rivendare",
    "enablers": "Headhunter Gryphon, Monstrous Macaw",
-   "strategy": "Proc Goldrinn, the Great Wolf as many times as possible using Monstrous Macaw and Titus Rivendare. Then, summon beasts using Sewer Lord which will benefit from Goldrinn's aura effect. Banana Slamma multiplies the attack of your summon and deals with big minions. Headhunter Gryphon generates beasts and is good for economy."
+   "strategy": "Proc Goldrinn, the Great Wolf as many times as possible using Monstrous Macaw and Titus Rivendare. Then, summon beasts using Sewer Lord which will benefit from Goldrinn's aura effect. Banana Slamma multiplies the attack of your summon and deals with big minions. Headhunter Gryphon generates beasts and is good for economy.",
+   "last_updated": "2026-12-02T06:29:07.496387Z"
   },
   {
    "tribe": "Quilboar",
@@ -244,10 +252,12 @@
    ],
    "difficulty": 3,
    "rank": 1,
+   "previous_tier": null,
    "summary": "Play gems end of turn",
    "commit": "Gem scaling (Sanguine Refiner) + Earthsong Shaman",
    "enablers": "Gem scaling (Sanguine Refiner)",
-   "strategy": "Scale your gems with Prickly Piper, Sanguine Refiner, Sanguine Champion, or cycling Fearless Foodie. Then, put keywords on your Earthsong Shaman. Taunt is easy to find, Divine shield with Hog Watcher, and the rest with Temple Keeper. Drakkari Enchanter is your end of turn multiplier. Then, use Efficient Engineer to proc the end of turn of your shaman."
+   "strategy": "Scale your gems with Prickly Piper, Sanguine Refiner, Sanguine Champion, or cycling Fearless Foodie. Then, put keywords on your Earthsong Shaman. Taunt is easy to find, Divine shield with Hog Watcher, and the rest with Temple Keeper. Drakkari Enchanter is your end of turn multiplier. Then, use Efficient Engineer to proc the end of turn of your shaman.",
+   "last_updated": "2026-12-02T06:11:21.177873Z"
   },
   {
    "tribe": "Dragons",
@@ -279,10 +289,12 @@
    ],
    "difficulty": 3,
    "rank": 1,
+   "previous_tier": null,
    "summary": "Scale Dragons end of turn",
    "commit": "Nether Drake + Drakkari Enchanter or Efficient Engineer",
    "enablers": "Nether Drake",
-   "strategy": "Get an early Nether Drake. Drakkari Enchanter doubles your scaling. Use Efficient Engineer to proc Nether Drake as many times as possible."
+   "strategy": "Get an early Nether Drake. Drakkari Enchanter doubles your scaling. Use Efficient Engineer to proc Nether Drake as many times as possible.",
+   "last_updated": "2026-12-02T06:18:44.780681Z"
   },
   {
    "tribe": "Aberrations",
@@ -326,10 +338,12 @@
    ],
    "difficulty": 2,
    "rank": 1,
+   "previous_tier": null,
    "summary": "Discard oozes to buff abberation",
    "commit": "Ooze generation (Ominous Ooze) + discard (Shambling Shadowfiend).",
-   "enablers": "Ooze generation (Ominous Ooze)",
-   "strategy": "Generate as many Growing Oozes as possible using Ominous Ooze + Titus Rivendare. Reborn your Ominous Ooze using Faceless Necromancer. Discard your oozes using Shambling Shadowfiend. Underrot Infestor and Tainted Tormentor are good Abberations to buff."
+   "enablers": "Ooze generation (Ominous Ooze",
+   "strategy": "Generate as many Growing Oozes as possible using Ominous Ooze + Titus Rivendare. Reborn your Ominous Ooze using Faceless Necromancer. Discard your oozes using Shambling Shadowfiend. Underrot Infestor and Tainted Tormentor are good Abberations to buff.",
+   "last_updated": "2026-12-02T06:44:55.838371Z"
   },
   {
    "tribe": "Menagerie",
@@ -365,10 +379,12 @@
    ],
    "difficulty": 2,
    "rank": 3,
+   "previous_tier": 1,
    "summary": "Cast targetted spells to scale all tribes",
    "commit": "Gatekeeper Amalgam + Balinda Stonehearth or spell power (Felfire Conjurer)",
    "enablers": "Spell power (Felfire Conjurer), Gatekeeper Amalgam",
-   "strategy": "Play spells onto Gatekeeper Amalgam to buff one minion of each type. Balinda Stonehearth doubles your scaling, and Brann Bronzebeard increases spell generation and overall economy. If Deity is Y'sharajj, then running reborn amalgam is very strong because Y'sharajj will resummon a big unit."
+   "strategy": "Play spells onto Gatekeeper Amalgam to buff one minion of each type. Balinda Stonehearth doubles your scaling, and Brann Bronzebeard increases spell generation and overall economy. If Deity is Y'sharajj, then running reborn amalgam is very strong because Y'sharajj will resummon a big unit.",
+   "last_updated": "2026-12-03T11:37:45.115262Z"
   },
   {
    "tribe": "Dragons",
@@ -404,10 +420,12 @@
    ],
    "difficulty": 2,
    "rank": 1,
+   "previous_tier": null,
    "summary": "Cast Dragonstorm to buff dragons end of turn",
    "commit": "Drakkari Enchanter + Twilight Traverser + Efficient Engineer for good econ and triples",
    "enablers": "Twilight Traverser",
-   "strategy": "Use Felfire Conjurer to scale spell power and Twilight Traverser to generate dragons. Drakkari Enchanter doubles both of these effect. Activate Efficient Engineer on Twilight Traverser to generate even more dragons. Finally, activate Scaled Sovereign as many times as possible a turn using your generated dragons once you have your entire setup."
+   "strategy": "Use Felfire Conjurer to scale spell power and Twilight Traverser to generate dragons. Drakkari Enchanter doubles both of these effect. Activate Efficient Engineer on Twilight Traverser to generate even more dragons. Finally, activate Scaled Sovereign as many times as possible a turn using your generated dragons once you have your entire setup.",
+   "last_updated": "2026-12-02T06:24:58.812319Z"
   },
   {
    "tribe": "Pirates",
@@ -447,10 +465,12 @@
    ],
    "difficulty": 1,
    "rank": 3,
+   "previous_tier": 2,
    "summary": "Use infinite money to scale pirates",
    "commit": "Sky Admiral Rogers + Proud Privateer infinite gold",
    "enablers": "Sky Admiral Rogers",
-   "strategy": "Go infinite with Sky Admiral Rogers + Proud Privateer setup, Brann Bronzebeard helps to get the ball rolling. Use Wizened Captain to scale with the spells that you cast."
+   "strategy": "Go infinite with Sky Admiral Rogers + Proud Privateer setup, Brann Bronzebeard helps to get the ball rolling. Use Wizened Captain to scale with the spells that you cast.",
+   "last_updated": "2026-12-02T06:38:47.398770Z"
   },
   {
    "tribe": "Dragons",
@@ -486,10 +506,12 @@
    ],
    "difficulty": 1,
    "rank": 3,
+   "previous_tier": 2,
    "summary": "Cast spells to scale dragons",
    "commit": "Fire-forged Evoker + Sky Admiral Rogers + Proud Privateer",
    "enablers": "Sky Admiral Rogers",
-   "strategy": "Fire-forged Evoker scales with the amount of spells you cast. Your spell generation comes from casting bounties with Sky Admiral Rogers and Proud Privateer. Must be infinite with this comp, may use Brann Bronzebeard to help achieve that. Cycle every cheap card (Sellemental) to spend gold and stay infinite. Leave Persistent Poet on your board to capture permanent stats from Evoker. Get permanent divine shield on Evoker using Amber Guardian."
+   "strategy": "Fire-forged Evoker scales with the amount of spells you cast. Your spell generation comes from casting bounties with Sky Admiral Rogers and Proud Privateer. Must be infinite with this comp, may use Brann Bronzebeard to help achieve that. Cycle every cheap card (Sellemental) to spend gold and stay infinite. Leave Persistent Poet on your board to capture permanent stats from Evoker. Get permanent divine shield on Evoker using Amber Guardian.",
+   "last_updated": "2026-12-02T06:31:15.357556Z"
   },
   {
    "tribe": "Eclectic Lightfang",
@@ -521,10 +543,12 @@
    ],
    "difficulty": 3,
    "rank": 3,
+   "previous_tier": null,
    "summary": "Scale all tribes end of turn",
    "commit": "Eclectic Musician + Drakkari Enchanter or Efficient Engineer",
    "enablers": "Eclectic Musician",
-   "strategy": "Use Eclectic Musician + Drakkari Enchanter to scale all your tribes end of turn. Roll for as many Efficient Engineer as possible to proc on your Eclectic Musician."
+   "strategy": "Use Eclectic Musician + Drakkari Enchanter to scale all your tribes end of turn. Roll for as many Efficient Engineer as possible to proc on your Eclectic Musician.",
+   "last_updated": "2026-12-03T07:10:38.829892Z"
   },
   {
    "tribe": "Mechs",
@@ -568,10 +592,12 @@
    ],
    "difficulty": 2,
    "rank": 5,
+   "previous_tier": 2,
    "summary": "Play spells to buff Divine Shields",
    "commit": "Surging Sanctifier + Light Generator",
    "enablers": "Divine shield midgame (Hammer Hero)",
-   "strategy": "Use Light Generator plus a bunch of shields to scale attack of your spells and buff your Sanctify. Then, cast a bunch of Sanctify using targetted spells on Surging Sanctifier. Balinda Stonehearth doubles your scaling. The best mechs to scale are Deflect-o-Bot and Defense Mechanism with a Annoy-o-Module attached."
+   "strategy": "Use Light Generator plus a bunch of shields to scale attack of your spells and buff your Sanctify. Then, cast a bunch of Sanctify using targetted spells on Surging Sanctifier. Balinda Stonehearth doubles your scaling. The best mechs to scale are Deflect-o-Bot and Defense Mechanism with a Annoy-o-Module attached.",
+   "last_updated": "2026-12-02T06:35:56.242659Z"
   }
  ]
 }
