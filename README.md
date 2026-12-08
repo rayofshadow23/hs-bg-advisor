@@ -118,6 +118,17 @@ python -m pytest -q        # 98 test, ~10 secondi, non serve nessun programma es
 - `parse_hsreplay_comps.py export.md`: aggiorna `data/comps.json` da un export in markdown della tier list HSReplay (metodo vecchio, a mano).
 - `build_card_db.py`: scarica carte e illustrazioni da HearthstoneJSON.
 
+## Client HSReplay (`hsreplay.py`)
+
+Client condiviso per gli stessi endpoint che usa Hearthstone Deck Tracker:
+
+- `fetch_comp_guides()` — **gratuito**, usato da `tools/update_comps.py`.
+- `fetch_comp_guides_tier7()`, `fetch_first_place_comps()`, `fetch_hero_pick_stats()`,
+  `fetch_quest_pick_stats()`, `fetch_trinket_pick_stats()`, `fetch_duos_hero_pick_stats()` —
+  **premium**, richiedono un token. Il token va messo **solo tu** nella variabile d'ambiente
+  `HSREPLAY_TOKEN` (o passato come `token=`), mai nel codice; senza token sollevano
+  `HsReplayAuthError` con le istruzioni.
+
 ## Limiti noti
 
 - La **mano** e lo stato di **freeze** non sono ancora letti dallo schermo.

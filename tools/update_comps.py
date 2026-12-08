@@ -15,11 +15,14 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import hsreplay  # noqa: E402  (client condiviso, root del repo)
+
 COMPS_PATH = ROOT / "data" / "comps.json"
 CARDS_PATH = ROOT / "cards.json"
-API_URL = "https://hsreplay.net/api/v1/battlegrounds/comp_guides/?game_language=enUS"
 PAGE_URL = "https://hsreplay.net/battlegrounds/comps/"
-USER_AGENT = "hs-bg-advisor (uso personale; https://github.com/rayofshadow23/hs-bg-advisor)"
 MAX_AGE = timedelta(hours=20)
 
 _LINK = re.compile(r"\[\[(.*?)\|\|(\d+)\]\]")
@@ -74,10 +77,8 @@ def convert(guides, cards, scraped=None):
 
 
 def fetch(timeout=15):
-    import requests
-    r = requests.get(API_URL, timeout=timeout, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
-    r.raise_for_status()
-    data = r.json()
+    """Scarica la lista grezza delle guide comp (endpoint gratuito, vedi hsreplay.py)."""
+    data = hsreplay.fetch_comp_guides(timeout=timeout)
     if not isinstance(data, list) or not data:
         raise ValueError("risposta inattesa dall'API delle comp")
     return data
